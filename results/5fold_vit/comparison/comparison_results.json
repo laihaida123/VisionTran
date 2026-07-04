@@ -1,0 +1,58 @@
+{
+  "task": "Classifier Comparison on ViT Embeddings",
+  "n_samples": 19810,
+  "embed_dim": 512,
+  "timestamp": "2026-07-04 01:00:48",
+  "comparison": [
+    {
+      "classifier": "XGBoost",
+      "auc": "0.9111 \u00b1 0.0033",
+      "accuracy": "0.8405 \u00b1 0.0019",
+      "f1": "0.8396 \u00b1 0.0025",
+      "time_seconds": 89.1
+    },
+    {
+      "classifier": "RandomForest",
+      "auc": "0.8942 \u00b1 0.0058",
+      "accuracy": "0.8156 \u00b1 0.0045",
+      "f1": "0.8095 \u00b1 0.0051",
+      "time_seconds": 68.7
+    },
+    {
+      "classifier": "SVM",
+      "auc": "0.8198 \u00b1 0.0037",
+      "accuracy": "0.7639 \u00b1 0.0047",
+      "f1": "0.7460 \u00b1 0.0062",
+      "time_seconds": 597.2
+    }
+  ],
+  "detailed": {
+    "XGBoost": {
+      "classifier": "XGBoost",
+      "mean_auc": 0.9111164594694525,
+      "std_auc": 0.003330359924923586,
+      "mean_accuracy": 0.8405350832912669,
+      "std_accuracy": 0.0019172265537438762,
+      "mean_f1": 0.8396448143800125,
+      "std_f1": 0.0024634948112644203
+    },
+    "RandomForest": {
+      "classifier": "RandomForest",
+      "mean_auc": 0.8941569340843006,
+      "std_auc": 0.005815227525614575,
+      "mean_accuracy": 0.8155981827359919,
+      "std_accuracy": 0.004474636071545155,
+      "mean_f1": 0.809461816241497,
+      "std_f1": 0.005068877220258054
+    },
+    "SVM": {
+      "classifier": "SVM",
+      "mean_auc": 0.8197597010061001,
+      "std_auc": 0.0036646704521475877,
+      "mean_accuracy": 0.763856638061585,
+      "std_accuracy": 0.004686721610675476,
+      "mean_f1": 0.7460123500277067,
+      "std_f1": 0.006219831245118361
+    }
+  }
+}

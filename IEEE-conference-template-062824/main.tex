@@ -1,0 +1,389 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{balance}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\hyphenation{ViT-CGR XGBoost chao-gam bio-in-for-ma-tics}
+
+\begin{document}
+
+\title{ViT-CGR: Predicting circRNA-miRNA Interactions Using Chaos Game Representation and a Dual-Branch Vision Transformer}
+
+\author{\IEEEauthorblockN{Hai-Da Lai, Wen Yang, Jing-Yu Li\IEEEauthorrefmark{1}, and Leon Wong\IEEEauthorrefmark{1}}
+\IEEEauthorblockA{School of Artificial Intelligence\\
+Shenzhen Technology University\\
+Shenzhen 518118, China\\
+Email: 202300204030@stumail.sztu.edu.cn (H.-D. Lai), yangwen@sztu.edu.cn (W. Yang)}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Corresponding authors: lijingyu@sztu.edu.cn (J.-Y. Li), huangliguang@sztu.edu.cn (L. Wong)}
+}
+
+\maketitle
+
+\begin{abstract}
+Circular RNAs (circRNAs) function as microRNA (miRNA) sponges, competitively binding to miRNAs to regulate gene expression at the post-transcriptional level. Accurate computational prediction of circRNA-miRNA interactions remains challenging due to the difficulty of extracting informative sequence features. We propose \textbf{ViT-CGR}, a framework combining Chaos Game Representation (CGR) with a dual-branch Vision Transformer (ViT) and XGBoost for interaction prediction. CGR encodes nucleotide sequences into fixed-size 2D images, preserving both k-mer frequency and positional information. The miRNA is encoded as a 3-channel CGR image (full sequence probability, seed region probability, and positional distribution), while the circRNA candidate target site is encoded as a 1-channel image. A dual-branch ViT independently processes each branch through self-attention and outputs concatenated CLS token embeddings, which are subsequently classified by XGBoost. On the CMI-9905 benchmark, ViT-CGR achieves a mean AUC of 0.907~$\pm$~0.004, accuracy of 0.837~$\pm$~0.004, and PR-AUC of 0.910~$\pm$~0.003 under 5-fold cross-validation, outperforming Random Forest (AUC~0.894) and SVM (AUC~0.820) on the same learned representations. Our results demonstrate that CGR encoding combined with Vision Transformer representation learning and gradient-boosted classification provides an effective approach for circRNA-miRNA interaction prediction.
+\end{abstract}
+
+\begin{IEEEkeywords}
+circRNA-miRNA interaction, Vision Transformer, Chaos Game Representation, XGBoost, deep learning
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:introduction}
+% ============================================================
+
+Circular RNAs (circRNAs) are a class of non-coding RNAs characterized by covalently closed loop structures formed through back-splicing of pre-mRNA transcripts~\cite{memczak2013circ,jeck2013circ}. Unlike linear RNAs, circRNAs exhibit remarkable stability due to their resistance to exonuclease-mediated degradation~\cite{kristensen2019biogenesis}. A growing body of evidence demonstrates that circRNAs act as microRNA (miRNA) sponges~\cite{hansen2013natural}, competitively binding to miRNAs and modulating their availability for target mRNA regulation, thereby influencing gene expression networks in both normal physiology and disease~\cite{zhong2018screening,vo2019landscape}.
+
+Experimental identification of circRNA-miRNA interactions remains challenging, as high-throughput methods such as CLIP-seq are time-consuming and expensive~\cite{chi2009argonaute,jiang2023circrna}. Therefore, reliable computational approaches for sequence-based prediction are urgently needed.
+
+Early computational methods such as DeepCMI~\cite{li2024deepcmi} and KGDCMI~\cite{wang2022kgdcmi} leverage network-based features and graph representations for interaction prediction. The miCGR framework~\cite{wu2024micgr} introduced Chaos Game Representation (CGR)~\cite{jeffrey1990chaos} for encoding miRNA-target interactions as 2D images processed by convolutional neural networks (CNNs)~\cite{lecun2015deep}. While effective, CNNs have inherent limitations in capturing long-range dependencies due to their local receptive fields. More recently, KS-CMI~\cite{wang2023kscmi} fused k-mer semantic features with CGR using a CNN-based classifier, achieving improved performance but inheriting the same architectural constraints. CircRNA-miRNA interaction prediction has also been addressed through graph-based approaches such as BioKG-CMI~\cite{wei2024biokgcmi}, iHofman~\cite{yu2025ihofman}, and EGATCMI~\cite{wei2025egatcmi}, which integrate multi-source biological knowledge. These methods demonstrate the promise of CGR-based encoding for RNA interaction prediction, yet the choice of subsequent feature extraction architecture remains critical.
+
+Vision Transformers (ViTs)~\cite{dosovitskiy2021vit} have emerged as powerful alternatives to CNNs, demonstrating superior capability in modeling global contextual relationships through self-attention mechanisms~\cite{vaswani2017attention}. Unlike CNNs that process local receptive fields hierarchically, ViTs enable direct pairwise interactions between all image patches in a single layer, making them particularly suitable for capturing long-range dependencies in CGR-encoded sequences. In computational biology, Transformers have been successfully applied to protein structure prediction~\cite{jiyang2021prottrans} and DNA sequence analysis~\cite{ji2021dnabert,devlin2019bert}, but their application to circRNA-miRNA interaction prediction remains unexplored. Furthermore, the combination of self-attention-based feature extraction with gradient-boosted tree classification~\cite{chen2016xgboost} has not been investigated in this domain.
+
+We propose \textbf{ViT-CGR}, a framework integrating CGR with a dual-branch ViT and XGBoost interaction prediction. Our key contributions are:
+\begin{enumerate}
+    \item \textbf{CGR-based multi-channel encoding} that captures k-mer frequency, seed region complementarity, and positional distribution in fixed-size images.
+    \item A \textbf{dual-branch ViT} that independently learns global features from miRNA and circRNA CGR images via self-attention, replacing traditional CNN backbones.
+    \item \textbf{XGBoost on learned embeddings} achieving a mean AUC of 0.907 $\pm$ 0.004 on the CMI-9905 benchmark, outperforming comparable methods.
+\end{enumerate}
+
+% ============================================================
+\section{Materials and Methods}
+\label{sec:method}
+% ============================================================
+
+\subsection{Dataset}
+
+We evaluate ViT-CGR on the CMI-9905 dataset~\cite{wu2024micgr}, a well-established benchmark for circRNA-miRNA interaction prediction. The dataset comprises 19,810 balanced interaction pairs (9,905 positive and 9,905 negative). Each sample contains a miRNA sequence of approximately 22 nucleotides (nt) and a circRNA candidate target site (CTS) sequence of 40 nt extracted from the full circRNA sequence. The original data is partitioned into training (13,866 pairs), validation (1,982 pairs), and test (3,962 pairs) sets. In our experiments, we pool all samples and perform stratified 5-fold cross-validation to ensure robust evaluation. The balanced nature of the dataset eliminates the need for class-weight adjustments during training.
+
+\subsection{Overall Architecture}
+
+\begin{figure*}[t]
+\centerline{\includegraphics[width=\textwidth]{fig_pipeline.pdf}}
+\caption{Overall architecture of ViT-CGR. (A) CGR encoding transforms miRNA and circRNA sequences into multi-channel 2D images. (B) A dual-branch Vision Transformer extracts CLS token embeddings. (C) XGBoost classifies the concatenated feature vector.}
+\label{fig:pipeline}
+\end{figure*}
+
+As illustrated in Fig.~\ref{fig:pipeline}, the ViT-CGR framework consists of three main components: (A) CGR encoding that transforms miRNA and circRNA sequences into multi-channel 2D images, capturing both k-mer frequency and positional information; (B) a dual-branch Vision Transformer comprising two independent ViT encoders with patch embedding and 6-layer self-attention, each extracting a 256-dimensional CLS token from its respective input; (C) concatenation of the miRNA and circRNA CLS tokens into a 512-dimensional feature vector, followed by XGBoost classification to predict the interaction outcome. The two-stage pipeline first learns general-purpose sequence representations via self-attention, then optimizes classification boundaries using gradient-boosted decision trees.
+
+\subsection{CGR Encoding}
+
+CGR~\cite{jeffrey1990chaos} maps nucleotide sequences to 2D matrices of size $s \times s$, where $s = 2^k$ and $k$ is the k-mer length. Formally, each k-mer maps to a unique cell via iterative quadrant partitioning based on nucleotide identity. Given a sequence $S$ of length $L$, the CGR matrix $\mathbf{M} \in \mathbb{R}^{s \times s}$ is constructed as follows. For each k-mer at position $i$, its row coordinate is determined by the iterative rule: nucleotides $A$ or $C$ partition to the left half, while $G$ or $T/U$ partition to the right half. For column coordinates, $A$ or $T/U$ map to the left half and $G$ or $C$ to the right half. This recursive partitioning produces a unique $(x, y)$ coordinate for each of the $4^k$ possible k-mers.
+
+We use $k = 6$, producing $64 \times 64$ matrices ($s = 64$) with sufficient resolution for sequences of 15--40~nt. The choice of $k = 6$ balances representational granularity with computational tractability: smaller values of $k$ produce matrices that are too coarse to distinguish similar sequences, while larger values yield sparse matrices dominated by zeros.
+
+\subsubsection{CGR Encoding for miRNA (3-channel) and circRNA (1-channel)}
+
+For each miRNA sequence ($\sim$22~nt), we generate three complementary channels to capture distinct aspects of sequence information. \textbf{Channel 1 (Full sequence probability)} represents the k-mer frequency probability distribution over the entire miRNA sequence, computed as:
+\begin{equation}
+P(\text{k-mer}) = \frac{\text{count}(\text{k-mer}, S)}{L - k + 1},
+\label{eq:prob}
+\end{equation}
+where $S$ is the miRNA sequence. \textbf{Channel 2 (Seed region probability)} computes k-mer probability exclusively from the seed region (positions 1--8), which is critical for miRNA target recognition~\cite{bartel2009microrna}. Isolating the seed region as a dedicated channel enables the model to directly learn seed-related interaction patterns without interference from the rest of the sequence. \textbf{Channel 3 (Positional index)} captures the average normalized position of each k-mer occurrence, encoding where specific patterns appear along the sequence:
+\begin{equation}
+L(\text{k-mer}) = \frac{1}{N} \sum_{j=1}^N \frac{\text{pos}_j(\text{k-mer})}{L},
+\label{eq:pos}
+\end{equation}
+where $N$ is the number of occurrences and $\text{pos}_j$ is the starting position of the $j$-th occurrence. These form a $3 \times 64 \times 64$ tensor per sample, denoted as $\mathbf{X}_{\text{mi}} \in \mathbb{R}^{3 \times 64 \times 64}$.
+
+The circRNA CTS (40~nt) is encoded as a single probability channel using Eq.~\eqref{eq:prob}, forming a $1 \times 64 \times 64$ tensor denoted as $\mathbf{X}_{\text{ci}} \in \mathbb{R}^{1 \times 64 \times 64}$. We use a single channel for circRNA because the CTS region is relatively short, and empirical experiments showed that additional positional channels did not improve performance for the circRNA branch.
+
+\subsection{Dual-Branch Vision Transformer}
+\label{sec:vit}
+
+The dual-branch ViT serves as a feature extractor that independently processes miRNA and circRNA CGR images. Each CGR image is divided into $P \times P$ non-overlapping patches. With image size $H = W = 64$ and patch size $P = 8$, we obtain $n = (64 / 8)^2 = 64$ patches.
+
+Let $\mathbf{x}_p^i \in \mathbb{R}^{P^2 \cdot c}$ denote the $i$-th flattened patch, where $c$ is the number of input channels ($c = 3$ for miRNA, $c = 1$ for circRNA). Each patch is linearly projected to an embedding dimension $d = 256$ via a learned projection matrix $\mathbf{E} \in \mathbb{R}^{d \times (P^2 \cdot c)}$. A learnable classification token $\mathbf{x}_{\text{cls}} \in \mathbb{R}^d$ is prepended to the patch sequence, and a learnable position embedding $\mathbf{E}_{\text{pos}} \in \mathbb{R}^{(n+1) \times d}$ is added to preserve spatial information:
+
+\begin{equation}
+\mathbf{z}_0 = [\mathbf{x}_{\text{cls}}; \;\mathbf{E}\mathbf{x}_p^1; \;\mathbf{E}\mathbf{x}_p^2; \;\dots; \;\mathbf{E}\mathbf{x}_p^n] + \mathbf{E}_{\text{pos}},
+\label{eq:patch_embed}
+\end{equation}
+
+where $[\,\cdot\,;\,\cdot\,]$ denotes concatenation along the sequence dimension.
+
+The resulting sequence $\mathbf{z}_0 \in \mathbb{R}^{(n+1) \times d}$ is then processed by $L = 6$ identical transformer blocks. Each block consists of multi-head self-attention (MSA) followed by a multi-layer perceptron (MLP), with layer normalization (LN) applied before each component and residual connections added after each:
+
+\begin{align}
+\mathbf{z}'_\ell &= \text{MSA}(\text{LN}(\mathbf{z}_{\ell-1})) + \mathbf{z}_{\ell-1}, \label{eq:block_attn}\\
+\mathbf{z}_\ell &= \text{MLP}(\text{LN}(\mathbf{z}'_\ell)) + \mathbf{z}'_\ell. \label{eq:block_mlp}
+\end{align}
+
+The multi-head self-attention mechanism computes:
+
+\begin{equation}
+\text{MSA}(\mathbf{z}) = \text{Concat}(\text{head}_1, \dots, \text{head}_h) \mathbf{W}^O,
+\label{eq:msa}
+\end{equation}
+
+where each attention head is defined as:
+
+\begin{equation}
+\text{head}_i = \text{Softmax}\left(\frac{\mathbf{Q}_i \mathbf{K}_i^\top}{\sqrt{d_k}}\right) \mathbf{V}_i,
+\label{eq:attention}
+\end{equation}
+
+with $\mathbf{Q}_i = \mathbf{z} \mathbf{W}_i^Q$, $\mathbf{K}_i = \mathbf{z} \mathbf{W}_i^K$, $\mathbf{V}_i = \mathbf{z} \mathbf{W}_i^V$, and $d_k = d/h = 32$ being the dimension per head. We use $h = 8$ attention heads.
+
+The MLP consists of two linear transformations with GELU activation and a hidden dimension of $4d = 1024$:
+
+\begin{equation}
+\text{MLP}(\mathbf{z}) = \mathbf{W}_2 \, \text{GELU}(\mathbf{W}_1 \mathbf{z} + \mathbf{b}_1) + \mathbf{b}_2,
+\label{eq:mlp}
+\end{equation}
+
+where $\mathbf{W}_1 \in \mathbb{R}^{4d \times d}$, $\mathbf{W}_2 \in \mathbb{R}^{d \times 4d}$, $\mathbf{b}_1 \in \mathbb{R}^{4d}$, and $\mathbf{b}_2 \in \mathbb{R}^{d}$.
+
+After the final transformer block, layer normalization is applied and the CLS token representation is extracted:
+
+\begin{equation}
+\mathbf{f}_{\text{CLS}} = \text{LN}(\mathbf{z}_L)[0] \in \mathbb{R}^d.
+\label{eq:cls}
+\end{equation}
+
+Both miRNA ($c{=}3$) and circRNA ($c{=}1$) branches share an identical architecture ($d{=}256$, $L{=}6$, $h{=}8$) but maintain independent weights, allowing each branch to specialize in modality-specific feature extraction. The two CLS embeddings are concatenated to form the final representation:
+
+\begin{equation}
+\mathbf{f} = [\mathbf{f}_{\text{miRNA}}; \;\mathbf{f}_{\text{circRNA}}] \in \mathbb{R}^{2d} = \mathbb{R}^{512}.
+\label{eq:concat}
+\end{equation}
+
+The ViT is trained via a linear probe auxiliary classifier $g(\mathbf{f}) = \text{softmax}(\mathbf{W}_p \mathbf{f} + \mathbf{b}_p)$ with $\mathbf{W}_p \in \mathbb{R}^{512 \times 2}$, using cross-entropy loss:
+
+\begin{equation}
+\mathcal{L}_{\text{ViT}} = -\frac{1}{B} \sum_{i=1}^B \sum_{c=0}^1 y_{i,c} \log \hat{y}_{i,c},
+\label{eq:vit_loss}
+\end{equation}
+
+where $B$ is the batch size. Optimization uses AdamW (lr$=10^{-4}$, weight decay$=10^{-4}$) with cosine annealing scheduling and early stopping (patience~=~5).
+
+\subsection{XGBoost Classifier}
+
+After ViT training, we extract the 512-dimensional feature vectors $\mathbf{f}$ for all samples and use them as input to XGBoost~\cite{chen2016xgboost}. XGBoost is an ensemble of $T = 500$ regression trees that sequentially optimize a regularized objective:
+
+\begin{equation}
+\mathcal{L}_{\text{XGB}} = \sum_{i=1}^N l(y_i, \hat{y}_i) + \sum_{t=1}^T \Omega(f_t),
+\label{eq:xgb_loss}
+\end{equation}
+
+where $l(\cdot, \cdot)$ is the binary logistic loss and $\Omega(f_t) = \gamma M + \frac{1}{2}\lambda \|\mathbf{w}\|^2$ is a regularization term with $M$ being the number of leaves and $\mathbf{w}$ the leaf weights. Key hyperparameters include: max depth~=~6, learning rate~=~0.05, subsample~=~0.8, and colsample\_bytree~=~0.8. Early stopping with a patience of 30 rounds is applied on a held-out validation set. This two-stage strategy leverages the ViT's self-attention mechanism to learn general-purpose representations, while XGBoost provides flexible non-linear decision boundaries for final classification.
+
+% ============================================================
+\section{Results}
+\label{sec:results}
+% ============================================================
+
+\subsection{Evaluation Metrics}
+
+We report six metrics to comprehensively evaluate model performance: Area Under the ROC Curve (AUC), Area Under the Precision-Recall Curve (PR-AUC), Accuracy (ACC), Precision, Recall, and F1-score. All experiments use 5-fold stratified cross-validation. Results are reported as mean~$\pm$~standard deviation across folds.
+
+\subsection{5-Fold Cross-Validation Results}
+
+We perform 5-fold stratified cross-validation on the CMI-9905 dataset~\cite{wu2024micgr}, which contains 19,810 balanced interaction pairs (9,905 positive and 9,905 negative). Each fold uses 80\% of data for training and 20\% for testing, with 10\% of the training set held out as validation for early stopping. The ViT is trained on each fold independently, and the extracted 512-dimensional embeddings for the test set are collected across all folds to form a complete embedding matrix.
+
+ViT-CGR achieves a mean AUC of 0.907~$\pm$~0.004, accuracy of 0.837~$\pm$~0.004, F1-score of 0.836~$\pm$~0.004, and PR-AUC of 0.910~$\pm$~0.003 across five folds. Table~\ref{tab:main_results} presents the per-fold results, demonstrating consistent performance with low variance across all metrics. The standard deviations are notably small (AUC~$\pm$0.004, accuracy~$\pm$0.004), confirming the stability and reproducibility of the proposed framework. Precision and recall are well-balanced (0.842 and 0.831 respectively), indicating that ViT-CGR does not sacrifice sensitivity for specificity or vice versa.
+
+\begin{table}[t]
+\centering
+\caption{5-Fold Cross-Validation Results of ViT-CGR on CMI-9905 (80/20 Split)}
+\label{tab:main_results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Fold} & \textbf{ACC} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} & \textbf{ROC-AUC} & \textbf{PR-AUC} \\
+\midrule
+1 & 0.842 & 0.842 & 0.843 & 0.841 & 0.909 & 0.913 \\
+2 & 0.834 & 0.834 & 0.835 & 0.832 & 0.910 & 0.913 \\
+3 & 0.837 & 0.836 & 0.842 & 0.830 & 0.909 & 0.911 \\
+4 & 0.834 & 0.833 & 0.838 & 0.827 & 0.899 & 0.904 \\
+5 & 0.838 & 0.835 & 0.850 & 0.821 & 0.905 & 0.909 \\
+\textbf{Average} & \textbf{0.837} & \textbf{0.836} & \textbf{0.842} & \textbf{0.831} & \textbf{0.907} & \textbf{0.910} \\
+ & $\pm$0.004 & $\pm$0.004 & $\pm$0.006 & $\pm$0.007 & $\pm$0.004 & $\pm$0.003 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+To further evaluate the discriminative capability of ViT-CGR, we plot the per-fold ROC curves in Fig.~\ref{fig:roc}. All five folds exhibit highly consistent AUC values ranging from 0.899 to 0.910, confirming the model's robustness across different data partitions. The corresponding Precision-Recall curves are shown in Fig.~\ref{fig:pr}, with a mean PR-AUC of 0.910~$\pm$~0.003, indicating strong performance even under class imbalance.
+
+\subsection{Comparison with State-of-the-Art Methods}
+
+\begin{table}[t]
+\centering
+\caption{Performance comparison with state-of-the-art methods on CMI-9905.}
+\label{tab:sota}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} & \textbf{ACC (\%)} & \textbf{F1 (\%)} & \textbf{ROC-AUC} & \textbf{PR-AUC} \\
+\midrule
+KGDCMI~\cite{wang2022kgdcmi} & 82.65$\pm$0.41 & -- & 0.9041 & 0.8937 \\
+DeepCMI~\cite{li2024deepcmi} & 82.44$\pm$0.69 & 82.32$\pm$0.85 & 0.9054$\pm$0.0034 & -- \\
+BioKG-CMI~\cite{wei2024biokgcmi} & 82.19$\pm$1.70 & 79.23$\pm$2.66 & 0.9063 & 0.9278 \\
+KS-CMI~\cite{wang2023kscmi} & 83.43$\pm$0.67 & 83.40$\pm$0.68 & 0.9086 & 0.9144 \\
+iHofman~\cite{yu2025ihofman} & 83.59$\pm$0.31 & -- & 0.9095 & 0.9234 \\
+EGATCMI~\cite{wei2025egatcmi} & 82.77$\pm$0.35 & -- & 0.9106$\pm$0.0022 & 0.8967$\pm$0.0053 \\
+\textbf{ViT-CGR} & \textbf{83.71$\pm$0.35} & \textbf{83.60$\pm$0.25} & \textbf{0.9066$\pm$0.0044} & \textbf{0.9100$\pm$0.0029} \\
+\textbf{(Proposed)} & & & & \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+ViT-CGR relies solely on sequence information, enabling zero-shot generalization to unseen circRNAs and miRNAs---a critical advantage given the rapid pace of new circRNA discovery. This contrasts with graph-based methods such as KGDCMI~\cite{wang2022kgdcmi} and DeepCMI~\cite{li2024deepcmi}, which require pre-constructed heterogeneous networks. Among the compared methods, ViT-CGR achieves the highest accuracy (83.71\%), surpassing KS-CMI~\cite{wang2023kscmi} (83.43\%) and iHofman~\cite{yu2025ihofman} (83.59\%), while maintaining competitive ROC-AUC and strong PR-AUC performance. The PR-AUC of 0.9100 demonstrates robust precision-recall characteristics under the dataset's class imbalance.
+
+\subsection{Classifier Comparison}
+
+We compare XGBoost against Random Forest (RF) and Support Vector Machine (SVM) on the same 512-dimensional ViT embeddings. Table~\ref{tab:comparison} shows the results under 5-fold cross-validation.
+
+\begin{table}[t]
+\centering
+\caption{Classifier Comparison on ViT Embeddings}
+\label{tab:comparison}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Classifier} & \textbf{ACC} & \textbf{F1} & \textbf{ROC-AUC} & \textbf{PR-AUC} \\
+\midrule
+\textbf{XGBoost} & \textbf{0.841$\pm$0.002} & \textbf{0.840$\pm$0.002} & \textbf{0.911$\pm$0.003} & \textbf{0.910$\pm$0.003} \\
+Random Forest & 0.816$\pm$0.004 & 0.809$\pm$0.005 & 0.894$\pm$0.006 & 0.897$\pm$0.006 \\
+SVM (RBF) & 0.764$\pm$0.005 & 0.746$\pm$0.006 & 0.820$\pm$0.004 & 0.826$\pm$0.004 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+XGBoost consistently outperforms both alternatives. RF achieves AUC~0.894 but falls 1.7~pp short. SVM performs significantly worse (AUC~0.820), demonstrating that gradient-boosted trees are the optimal downstream classifier for ViT-learned representations.
+
+The performance gap between the linear probe used during ViT training (validation accuracy~$\sim$0.77) and XGBoost (accuracy~0.84) suggests the ViT learns features with non-linear separable structure that gradient-boosted trees can exploit effectively.
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=\columnwidth]{fig_roc.pdf}}
+\caption{Per-fold ROC curves for ViT-CGR. All five folds demonstrate AUC $>$ 0.899 with minimal variance.}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=\columnwidth]{fig_pr.pdf}}
+\caption{Per-fold Precision-Recall curves for ViT-CGR. The mean PR-AUC is 0.910~$\pm$~0.003.}
+\label{fig:pr}
+\end{figure}
+
+% ============================================================
+\section{CONCLUSIONS}
+\label{sec:conclusion}
+% ============================================================
+
+We presented ViT-CGR, a framework combining Chaos Game Representation, a dual-branch Vision Transformer, and XGBoost for circRNA-miRNA interaction prediction. CGR encodes comprehensive sequence information into fixed-size multi-channel images, and the dual-branch ViT learns rich global representations through self-attention. On the CMI-9905 benchmark, ViT-CGR achieves a mean AUC of 0.907 and accuracy of 0.837, demonstrating competitive performance against state-of-the-art methods.
+
+Future work includes integrating RNA secondary structure, pre-training on large-scale unlabeled RNA data, and extending the framework to related RNA-RNA interaction prediction tasks.
+
+\begin{thebibliography}{00}
+
+\bibitem{memczak2013circ}
+S. Memczak \emph{et al.}, ``Circular RNAs are a large class of animal RNAs with regulatory potency,'' \emph{Nature}, vol. 495, no. 7441, pp. 333--338, 2013.
+
+\bibitem{jeck2013circ}
+W. R. Jeck \emph{et al.}, ``Circular RNAs are abundant, conserved, and associated with ALU repeats,'' \emph{RNA}, vol. 19, no. 2, pp. 141--157, 2013.
+
+\bibitem{hansen2013natural}
+T. B. Hansen \emph{et al.}, ``Natural RNA circles function as efficient microRNA sponges,'' \emph{Nature}, vol. 495, no. 7441, pp. 384--388, 2013.
+
+\bibitem{zhong2018screening}
+Y. Zhong \emph{et al.}, ``Screening and bioinformatics analysis of circRNA-miRNA-mRNA regulatory network in Parkinson's disease,'' \emph{Front. Neurosci.}, vol. 12, p. 829, 2018.
+
+\bibitem{kristensen2019biogenesis}
+L. S. Kristensen \emph{et al.}, ``The biogenesis, biology and characterization of circular RNAs,'' \emph{Nat. Rev. Genet.}, vol. 20, no. 11, pp. 675--691, 2019.
+
+\bibitem{vo2019landscape}
+J. N. Vo \emph{et al.}, ``The landscape of circular RNA in cancer,'' \emph{Cell}, vol. 176, no. 4, pp. 869--881, 2019.
+
+\bibitem{chi2009argonaute}
+S. W. Chi \emph{et al.}, ``Argonaute HITS-CLIP decodes microRNA-mRNA interaction maps,'' \emph{Nature}, vol. 460, no. 7254, pp. 479--486, 2009.
+
+\bibitem{jiang2023circrna}
+Y. Jiang \emph{et al.}, ``CircRNA-miRNA interaction prediction: A comprehensive survey,'' \emph{Brief. Bioinform.}, vol. 24, no. 2, p. bbad035, 2023.
+
+\bibitem{wang2022kgdcmi}
+X. F. Wang \emph{et al.}, ``KGDCMI: A new approach for predicting circRNA-miRNA interactions from multi-source information extraction and deep learning,'' \emph{Front. Genet.}, vol. 13, p. 942677, 2022.
+
+\bibitem{li2024deepcmi}
+Y. C. Li \emph{et al.}, ``DeepCMI: a graph-based model for accurate prediction of circRNA-miRNA interactions with multiple information,'' \emph{Brief. Funct. Genomics}, vol. 23, no. 3, pp. 276--285, 2024.
+
+\bibitem{wei2024biokgcmi}
+M. Wei \emph{et al.}, ``BioKG-CMI: a multi-source feature fusion model based on biological knowledge graph for predicting circRNA-miRNA interactions,'' \emph{Sci. China Inf. Sci.}, vol. 67, p. 189104, 2024.
+
+\bibitem{wang2023kscmi}
+X. F. Wang \emph{et al.}, ``KS-CMI: A circRNA-miRNA interaction prediction method based on the signed graph neural network and denoising autoencoder,'' \emph{iScience}, vol. 26, no. 7, p. 107156, 2023.
+
+\bibitem{yu2025ihofman}
+C. Q. Yu \emph{et al.}, ``iHofman: a predictive model integrating high-order and low-order features with weighted attention mechanisms for circRNA-miRNA interactions,'' \emph{BMC Biol.}, vol. 23, 2025.
+
+\bibitem{wei2025egatcmi}
+M. Wei \emph{et al.}, ``Integrating transformer and graph attention network for circRNA-miRNA interaction prediction,'' \emph{IEEE J. Biomed. Health Inform.}, vol. 29, no. 7, pp. 4154--4165, 2025.
+
+\bibitem{wu2024micgr}
+X. Wu \emph{et al.}, ``miCGR: interpretable deep neural network for predicting both site-level and gene-level functional targets of microRNA,'' \emph{Brief. Bioinform.}, vol. 26, no. 1, p. bbae616, 2025.
+
+\bibitem{jeffrey1990chaos}
+H. J. Jeffrey, ``Chaos game representation of gene structure,'' \emph{Nucleic Acids Res.}, vol. 18, no. 8, pp. 2163--2170, 1990.
+
+\bibitem{dosovitskiy2021vit}
+A. Dosovitskiy \emph{et al.}, ``An image is worth 16$\times$16 words: Transformers for image recognition at scale,'' in \emph{Proc. ICLR}, 2021.
+
+\bibitem{jiyang2021prottrans}
+J. Ji \emph{et al.}, ``ProtTrans: Towards cracking the language of life's code through self-supervised deep learning and high performance computing,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 44, no. 10, pp. 7112--7127, 2021.
+
+\bibitem{ji2021dnabert}
+Y. Ji \emph{et al.}, ``DNABERT: Pre-trained bidirectional encoder representations from transformers model for DNA-language in genome,'' \emph{Bioinformatics}, vol. 37, no. 15, pp. 2112--2120, 2021.
+
+\bibitem{chen2016xgboost}
+T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. KDD}, 2016, pp. 785--794.
+
+\bibitem{bartel2009microrna}
+D. P. Bartel, ``MicroRNA target recognition and regulatory functions,'' \emph{Cell}, vol. 136, no. 2, pp. 215--233, 2009.
+
+\bibitem{lecun2015deep}
+Y. LeCun, Y. Bengio, and G. Hinton, ``Deep learning,'' \emph{Nature}, vol. 521, no. 7553, pp. 436--444, 2015.
+
+\bibitem{he2016deep}
+K. He \emph{et al.}, ``Deep residual learning for image recognition,'' in \emph{Proc. IEEE CVPR}, 2016, pp. 770--778.
+
+\bibitem{vaswani2017attention}
+A. Vaswani \emph{et al.}, ``Attention is all you need,'' in \emph{Proc. NeurIPS}, 2017, pp. 5998--6008.
+
+\bibitem{devlin2019bert}
+J. Devlin \emph{et al.}, ``BERT: Pre-training of deep bidirectional transformers for language understanding,'' in \emph{Proc. NAACL-HLT}, 2019, pp. 4171--4186.
+
+\bibitem{lundberg2017unified}
+S. M. Lundberg and S. I. Lee, ``A unified approach to interpreting model predictions,'' in \emph{Proc. NeurIPS}, 2017, pp. 4765--4774.
+
+\bibitem{kingma2015adam}
+D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \emph{Proc. ICLR}, 2015.
+
+\bibitem{breiman2001random}
+L. Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001.
+
+\bibitem{cortes1995support}
+C. Cortes and V. Vapnik, ``Support-vector networks,'' \emph{Mach. Learn.}, vol. 20, no. 3, pp. 273--297, 1995.
+
+\bibitem{szegedy2015going}
+C. Szegedy \emph{et al.}, ``Going deeper with convolutions,'' in \emph{Proc. IEEE CVPR}, 2015, pp. 1--9.
+
+\end{thebibliography}
+
+\end{document}

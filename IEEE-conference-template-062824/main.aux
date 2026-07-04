@@ -1,0 +1,128 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldcontentsline\contentsline
+\gdef\contentsline#1#2#3#4{\oldcontentsline{#1}{#2}{#3}}
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\contentsline\oldcontentsline
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{memczak2013circ,jeck2013circ}
+\citation{kristensen2019biogenesis}
+\citation{hansen2013natural}
+\citation{zhong2018screening,vo2019landscape}
+\citation{chi2009argonaute,jiang2023circrna}
+\citation{li2024deepcmi}
+\citation{wang2022kgdcmi}
+\citation{wu2024micgr}
+\citation{jeffrey1990chaos}
+\citation{lecun2015deep}
+\citation{wang2023kscmi}
+\citation{wei2024biokgcmi}
+\citation{yu2025ihofman}
+\citation{wei2025egatcmi}
+\citation{dosovitskiy2021vit}
+\citation{vaswani2017attention}
+\citation{jiyang2021prottrans}
+\citation{ji2021dnabert,devlin2019bert}
+\citation{chen2016xgboost}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:introduction}{{I}{1}{Introduction}{section.1}{}}
+\citation{wu2024micgr}
+\citation{jeffrey1990chaos}
+\citation{bartel2009microrna}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Materials and Methods}{2}{section.2}\protected@file@percent }
+\newlabel{sec:method}{{II}{2}{Materials and Methods}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Dataset}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Overall Architecture}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}CGR Encoding}{2}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {II-C}1}CGR Encoding for miRNA (3-channel) and circRNA (1-channel)}{2}{subsubsection.2.3.1}\protected@file@percent }
+\newlabel{eq:prob}{{1}{2}{CGR Encoding for miRNA (3-channel) and circRNA (1-channel)}{equation.2.1}{}}
+\newlabel{eq:pos}{{2}{2}{CGR Encoding for miRNA (3-channel) and circRNA (1-channel)}{equation.2.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-D}}Dual-Branch Vision Transformer}{2}{subsection.2.4}\protected@file@percent }
+\newlabel{sec:vit}{{\mbox  {II-D}}{2}{Dual-Branch Vision Transformer}{subsection.2.4}{}}
+\newlabel{eq:patch_embed}{{3}{2}{Dual-Branch Vision Transformer}{equation.2.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Overall architecture of ViT-CGR. (A) CGR encoding transforms miRNA and circRNA sequences into multi-channel 2D images. (B) A dual-branch Vision Transformer extracts CLS token embeddings. (C) XGBoost classifies the concatenated feature vector.\relax }}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:pipeline}{{1}{3}{Overall architecture of ViT-CGR. (A) CGR encoding transforms miRNA and circRNA sequences into multi-channel 2D images. (B) A dual-branch Vision Transformer extracts CLS token embeddings. (C) XGBoost classifies the concatenated feature vector.\relax }{figure.caption.1}{}}
+\newlabel{eq:block_attn}{{4}{3}{Dual-Branch Vision Transformer}{equation.2.4}{}}
+\newlabel{eq:block_mlp}{{5}{3}{Dual-Branch Vision Transformer}{equation.2.5}{}}
+\newlabel{eq:msa}{{6}{3}{Dual-Branch Vision Transformer}{equation.2.6}{}}
+\newlabel{eq:attention}{{7}{3}{Dual-Branch Vision Transformer}{equation.2.7}{}}
+\newlabel{eq:mlp}{{8}{3}{Dual-Branch Vision Transformer}{equation.2.8}{}}
+\newlabel{eq:cls}{{9}{3}{Dual-Branch Vision Transformer}{equation.2.9}{}}
+\citation{chen2016xgboost}
+\citation{wu2024micgr}
+\citation{wang2022kgdcmi}
+\citation{li2024deepcmi}
+\citation{wei2024biokgcmi}
+\citation{wang2023kscmi}
+\citation{yu2025ihofman}
+\citation{wei2025egatcmi}
+\citation{wang2022kgdcmi}
+\citation{li2024deepcmi}
+\citation{wang2023kscmi}
+\citation{yu2025ihofman}
+\newlabel{eq:concat}{{10}{4}{Dual-Branch Vision Transformer}{equation.2.10}{}}
+\newlabel{eq:vit_loss}{{11}{4}{Dual-Branch Vision Transformer}{equation.2.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-E}}XGBoost Classifier}{4}{subsection.2.5}\protected@file@percent }
+\newlabel{eq:xgb_loss}{{12}{4}{XGBoost Classifier}{equation.2.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}Results}{4}{section.3}\protected@file@percent }
+\newlabel{sec:results}{{III}{4}{Results}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Evaluation Metrics}{4}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}5-Fold Cross-Validation Results}{4}{subsection.3.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces 5-Fold Cross-Validation Results of ViT-CGR on CMI-9905 (80/20 Split)\relax }}{4}{table.caption.2}\protected@file@percent }
+\newlabel{tab:main_results}{{I}{4}{5-Fold Cross-Validation Results of ViT-CGR on CMI-9905 (80/20 Split)\relax }{table.caption.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Performance comparison with state-of-the-art methods on CMI-9905.\relax }}{4}{table.caption.3}\protected@file@percent }
+\newlabel{tab:sota}{{II}{4}{Performance comparison with state-of-the-art methods on CMI-9905.\relax }{table.caption.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Comparison with State-of-the-Art Methods}{4}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Classifier Comparison}{4}{subsection.3.4}\protected@file@percent }
+\bibcite{memczak2013circ}{1}
+\bibcite{jeck2013circ}{2}
+\bibcite{hansen2013natural}{3}
+\bibcite{zhong2018screening}{4}
+\bibcite{kristensen2019biogenesis}{5}
+\bibcite{vo2019landscape}{6}
+\bibcite{chi2009argonaute}{7}
+\bibcite{jiang2023circrna}{8}
+\bibcite{wang2022kgdcmi}{9}
+\bibcite{li2024deepcmi}{10}
+\bibcite{wei2024biokgcmi}{11}
+\bibcite{wang2023kscmi}{12}
+\bibcite{yu2025ihofman}{13}
+\bibcite{wei2025egatcmi}{14}
+\bibcite{wu2024micgr}{15}
+\bibcite{jeffrey1990chaos}{16}
+\bibcite{dosovitskiy2021vit}{17}
+\bibcite{jiyang2021prottrans}{18}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Classifier Comparison on ViT Embeddings\relax }}{5}{table.caption.4}\protected@file@percent }
+\newlabel{tab:comparison}{{III}{5}{Classifier Comparison on ViT Embeddings\relax }{table.caption.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Per-fold ROC curves for ViT-CGR. All five folds demonstrate AUC $>$ 0.899 with minimal variance.\relax }}{5}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:roc}{{2}{5}{Per-fold ROC curves for ViT-CGR. All five folds demonstrate AUC $>$ 0.899 with minimal variance.\relax }{figure.caption.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}CONCLUSIONS}{5}{section.4}\protected@file@percent }
+\newlabel{sec:conclusion}{{IV}{5}{CONCLUSIONS}{section.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Per-fold Precision-Recall curves for ViT-CGR. The mean PR-AUC is 0.910\nobreakspace  {}$\pm $\nobreakspace  {}0.003.\relax }}{5}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:pr}{{3}{5}{Per-fold Precision-Recall curves for ViT-CGR. The mean PR-AUC is 0.910~$\pm $~0.003.\relax }{figure.caption.6}{}}
+\@writefile{toc}{\contentsline {section}{References}{5}{section*.7}\protected@file@percent }
+\bibcite{ji2021dnabert}{19}
+\bibcite{chen2016xgboost}{20}
+\bibcite{bartel2009microrna}{21}
+\bibcite{lecun2015deep}{22}
+\bibcite{he2016deep}{23}
+\bibcite{vaswani2017attention}{24}
+\bibcite{devlin2019bert}{25}
+\bibcite{lundberg2017unified}{26}
+\bibcite{kingma2015adam}{27}
+\bibcite{breiman2001random}{28}
+\bibcite{cortes1995support}{29}
+\bibcite{szegedy2015going}{30}
+\gdef \@abspage@last{6}
